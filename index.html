@@ -1344,7 +1344,8 @@ if (false) module.exports = THUMB;
   const state = { entry: null, X: null, famVis: [], showForms: false, showAxes: false, labels: true, showIdx: false, spin: false, opacity: 0.55, marked: -1, opIdx: {} };
   let crystal = null; // {front, back, edgesFront, edgesBack, faces, edges, triFace}
   let famObjs = [];   // je Familie: Group
-  let labelSprites = [];
+  let labelSprites = [], symSprites = [];
+  const _rc = new THREE.Raycaster(), _w = new THREE.Vector3(), _rd = new THREE.Vector3();
 
   // ---------- Text-Sprites ----------
   function textSprite(txt, color = '#1d2433', scale = 0.2) {
@@ -1383,8 +1384,8 @@ if (false) module.exports = THUMB;
       else { poly(3, 26, -Math.PI / 2, c + 5); g.fill(); }
     }
     const tex = new THREE.CanvasTexture(cv);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    sp.scale.set(0.15, 0.15, 1); sp.renderOrder = 9;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    sp.scale.set(0.15, 0.15, 1); sp.renderOrder = 9; symSprites.push(sp);
     return sp;
   }
   function alignZ(obj, dir) { obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().normalize()); }
@@ -1492,7 +1493,7 @@ if (false) module.exports = THUMB;
   // ---------- Symmetrieelemente ----------
   const L = 1.32;
   function buildElements() {
-    disposeGroup(elemG); famObjs = []; labelSprites = [];
+    disposeGroup(elemG); famObjs = []; labelSprites = []; symSprites = [];
     const X = state.X;
     X.sym.fams.forEach((fam, fi) => {
       const g = new THREE.Group();
@@ -1729,6 +1730,13 @@ if (false) module.exports = THUMB;
     const showIdx = state.showIdx && !opAnim && !(quiz.on && !quiz.solved);
     crystal.idxSprites.forEach((sp, i) => { if (sp) sp.visible = showIdx && front[i]; });
     if (state.marked >= 0) crystal.mark.renderOrder = front[state.marked] ? 5 : 2;
+    // Symbole liegen ohne Tiefentest über der Achse; hinter dem Kristall werden sie vor den Vorderflächen gezeichnet
+    symSprites.forEach(sp => {
+      if (!sp.parent || !sp.parent.visible) return;
+      sp.getWorldPosition(_w); _rd.copy(_w).sub(camera.position); const dist = _rd.length();
+      _rc.set(camera.position, _rd.normalize()); _rc.far = dist;
+      sp.renderOrder = _rc.intersectObject(crystal.front, false).length ? 3 : 9;
+    });
     fa.needsUpdate = true; ba.needsUpdate = true;
   }
 
