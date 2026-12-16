@@ -1586,9 +1586,13 @@ if (false) module.exports = THUMB;
   // Ziehen
   const cv = renderer.domElement;
   let drag = null, moved = false, pinch = null;
+  let spin = [0, 0], spinT = 0; // Nachdrehen
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const turnBy = (dx, dy) => { const a = Math.hypot(dx, dy) * 0.009; if (a > 0) root.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dy, dx, 0).normalize(), a)); };
   const ptrs = new Map();
   const pinchDist = () => { const p = [...ptrs.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
   cv.addEventListener('pointerdown', e => {
+    spin = [0, 0];
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId);
     if (ptrs.size === 2) { pinch = { d: pinchDist(), cd: camDist }; drag = null; moved = true; return; }
     drag = { x: e.clientX, y: e.clientY }; moved = false;
@@ -1604,12 +1608,13 @@ if (false) module.exports = THUMB;
       if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
       if (moved) {
         const ang = Math.hypot(dx, dy) * 0.009;
-        if (ang > 0) { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dy, dx, 0).normalize(), ang); root.quaternion.premultiply(q); viewAnim = null; }
+        if (ang > 0) { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dy, dx, 0).normalize(), ang); root.quaternion.premultiply(q); viewAnim = null; spin = [spin[0] * 0.5 + dx * 0.5, spin[1] * 0.5 + dy * 0.5]; spinT = performance.now(); }
         drag.x = e.clientX; drag.y = e.clientY; hideTip();
       }
     } else if (e.pointerType === 'mouse') hover(e);
   });
   const endPtr = e => {
+    if (still || pinch || !moved || performance.now() - spinT > 60) spin = [0, 0];
     ptrs.delete(e.pointerId);
     if (pinch) { if (ptrs.size < 2) pinch = null; drag = null; return; }
     if (e.type === 'pointerup' && drag && !moved) clickFace(e);
@@ -1742,6 +1747,8 @@ if (false) module.exports = THUMB;
 
   // ---------- Schleife ----------
   function frame(now) {
+    if (viewAnim) spin = [0, 0];
+    else if (!ptrs.size && Math.hypot(...spin) > 0.05) { turnBy(...spin); spin = spin.map(v => v * 0.92); }
     if (viewAnim) {
       const t = Math.min(1, (now - viewAnim.t0) / viewAnim.ms), s = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
       root.quaternion.copy(viewAnim.from).slerp(viewAnim.to, s);
@@ -2075,7 +2082,7 @@ if (false) module.exports = THUMB;
     cardEls.forEach((b, k) => b.classList.toggle('active', k === e));
     buildCrystal(); buildElements(); buildAxes();
     renderClass(); renderElements(); renderForms(); syncKindButtons();
-    root.quaternion.copy(qDefault()); viewAnim = null;
+    root.quaternion.copy(qDefault()); viewAnim = null; spin = [0, 0];
     applyQuizUI(); if (quiz.on) renderQuiz();
     stereoDirty = true;
     if (!quiz.on) { try { history.replaceState(null, '', '#' + e.slug); } catch (_) { try { location.hash = e.slug; } catch (__) {} } }
