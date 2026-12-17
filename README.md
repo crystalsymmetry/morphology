@@ -12,6 +12,7 @@ An interactive web app for teaching and learning the 32 crystallographic point g
 - **Animated symmetry operations**: mark a face and watch it move onto a symmetry-equivalent face (including 6̄ performed as 3/*m*)
 - **Live stereographic projection** of face poles, mirror planes and axes – in standard orientation or rotating with the model, with a built-in explanation of face poles
 - **Explanations of all forms** (pedion, sphenoid, trapezohedron, scalenohedron, forms in general position …) on mouse-over
+- **Paper models**: a printable A4 net (with glue tabs, face indices and optional form colours) for every crystal – print it or download it as SVG, cut, fold and glue
 - **Quiz mode** for self-study: identify the point group of an unlabelled crystal
 - **Four languages**: English, German, French, Spanish
 
