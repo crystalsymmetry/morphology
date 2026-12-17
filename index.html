@@ -160,6 +160,26 @@ footer{padding:0 24px 26px;color:var(--ink3);font-size:12px;max-width:1100px}
   .hctl .ghost{text-align:left;padding:8px 14px}
 }
 @media (max-width:700px){.canvaswrap{height:min(60vh,110vw);min-height:300px;max-height:none}header{padding:16px 16px 4px}#gallery{padding:8px 10px 6px}#stage{padding:10px 10px 20px}}
+
+/* Papiermodell */
+.netmodal{position:fixed;inset:0;background:rgba(29,36,51,.45);z-index:200;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+.netmodal[hidden]{display:none}
+.netbox{background:var(--paper,#fffdf8);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:14px 16px 12px;width:min(760px,100%)}
+.nethead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px;font-size:13px}
+.nethead b{font-size:15px;margin-right:6px}
+.nethead label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.nethead .sp{flex:1}
+.netsheet{background:#fff;border:1px solid #ddd;aspect-ratio:210/297;width:100%;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px}
+.netsheet svg{width:100%;height:100%;display:block}
+.nethint{font-size:12px;color:var(--ink3,#777);margin:8px 2px 0}
+@media print{
+  body.printnet>*:not(#netModal){display:none!important}
+  body.printnet #netModal{position:static;background:none;padding:0;display:block}
+  body.printnet .netbox{box-shadow:none;padding:0;width:auto;background:#fff}
+  body.printnet .nethead,body.printnet .nethint{display:none}
+  body.printnet .netsheet{border:none;width:210mm;height:297mm;aspect-ratio:auto}
+  @page{size:A4 portrait;margin:0}
+}
 </style>
 </head>
 <body>
@@ -195,6 +215,7 @@ footer{padding:0 24px 26px;color:var(--ink3);font-size:12px;max-width:1100px}
         <button class="tb" id="tAxes" data-i18n="axes"></button>
         <button class="tb" id="tIdx" data-i18n="faceIdx"></button>
         <button class="tb" id="tSpin" data-i18n="spin"></button>
+        <button class="tb" id="tNet" data-i18n="paper" data-i18n-title="paperTitle"></button>
         <label class="slider"><span data-i18n="opacity"></span> <input type="range" id="opacity" min="0.15" max="1" step="0.01" value="0.55"></label>
       </div>
     </div>
@@ -226,6 +247,20 @@ footer{padding:0 24px 26px;color:var(--ink3);font-size:12px;max-width:1100px}
   </aside>
 </section>
 <footer data-i18n="footer"></footer>
+<div id="netModal" class="netmodal" hidden>
+  <div class="netbox">
+    <div class="nethead"><b data-i18n="paper"></b>
+      <label><input type="checkbox" id="netIdx" checked> <span data-i18n="faceIdx"></span></label>
+      <label><input type="checkbox" id="netCol"> <span data-i18n="forms"></span></label>
+      <span class="sp"></span>
+      <button class="tb" id="netPrint" data-i18n="netPrint"></button>
+      <button class="tb" id="netSvg" data-i18n="netSvg"></button>
+      <button class="tb" id="netClose" data-i18n="netClose"></button>
+    </div>
+    <div class="netsheet" id="netSheet"></div>
+    <p class="nethint" data-i18n="netHint"></p>
+  </div>
+</div>
 <div id="ftip"></div>
 <p style="padding:0 24px 30px;margin:-14px 0 0;font-size:12px"><a href="legal.html" style="color:var(--ink3)">Legal notice &amp; privacy · Impressum &amp; Datenschutz</a></p>
 
@@ -508,6 +543,23 @@ const I18N = (() => {
     forms: L('Formen färben', 'Colour by form', 'Colorer les formes', 'Colorear formas'),
     axes: L('Achsen a b c', 'Axes a b c', 'Axes a b c', 'Ejes a b c'),
     labelsEl: L('Elemente beschriften', 'Label elements', 'Étiqueter les éléments', 'Etiquetar elementos'),
+    paper: L('Papiermodell', 'Paper model', 'Modèle en papier', 'Modelo de papel'),
+    paperTitle: L('Faltbogen zum Ausdrucken, Ausschneiden und Kleben', 'Printable net to cut out, fold and glue', 'Patron à imprimer, découper, plier et coller', 'Plantilla para imprimir, recortar, plegar y pegar'),
+    netInstr: L('Entlang der durchgezogenen Linien ausschneiden, alle gestrichelten Linien nach hinten falten, jede Lasche unter die Kante mit derselben Nummer kleben.',
+      'Cut along the solid lines, fold all dashed lines backwards, glue each tab under the edge with the same number.',
+      'Découper le long des traits pleins, plier tous les pointillés vers l’arrière, coller chaque languette sous l’arête portant le même numéro.',
+      'Recortar por las líneas continuas, doblar hacia atrás todas las discontinuas y pegar cada pestaña bajo la arista con el mismo número.'),
+    netCut: L('schneiden', 'cut', 'découper', 'cortar'),
+    netFold: L('falten', 'fold', 'plier', 'doblar'),
+    netPrint: L('Drucken / PDF', 'Print / PDF', 'Imprimer / PDF', 'Imprimir / PDF'),
+    netSvg: L('SVG herunterladen', 'Download SVG', 'Télécharger le SVG', 'Descargar SVG'),
+    netClose: L('Schließen', 'Close', 'Fermer', 'Cerrar'),
+    netHint: L('Tipp: auf festeres Papier (160–200 g/m²) in A4 und „tatsächlicher Größe“ drucken; Faltlinien vorher mit Lineal und stumpfer Klinge nachziehen.',
+      'Tip: print on heavier paper (160–200 g/m²), A4 at “actual size”; score the fold lines with a ruler and a blunt blade first.',
+      'Astuce : imprimer sur papier épais (160–200 g/m²), A4 en « taille réelle » ; marquer d’abord les plis avec une règle et une lame émoussée.',
+      'Consejo: imprimir en papel grueso (160–200 g/m²), A4 a «tamaño real»; marcar antes los pliegues con una regla y una hoja roma.'),
+    netFail: L('Für diesen Kristall ließ sich leider kein überlappungsfreies Netz finden.', 'Sorry – no overlap-free net could be found for this crystal.', 'Désolé – aucun patron sans chevauchement n’a été trouvé pour ce cristal.', 'Lo sentimos: no se encontró una plantilla sin solapamientos para este cristal.'),
+    netWait: L('Netz wird berechnet …', 'Computing net …', 'Calcul du patron …', 'Calculando la plantilla …'),
     faceIdx: L('Flächenindizes', 'Face indices', 'Indices des faces', 'Índices de caras'),
     spin: L('Rotieren', 'Spin', 'Rotation', 'Girar'),
     opacity: L('Deckkraft', 'Opacity', 'Opacité', 'Opacidad'),
@@ -1186,6 +1238,393 @@ const CORE = (() => {
 })();
 if (false) module.exports = CORE;
 
+// ===== Faltbogen (Papiermodell): Abwicklung eines konvexen Kristallpolyeders auf A4 =====
+const NET = (() => {
+  // ---------- kleine Vektorhilfen ----------
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = a => Math.hypot(a[0], a[1], a[2]);
+  const nrm = a => { const l = len(a); return [a[0] / l, a[1] / l, a[2] / l]; };
+
+  // Seite A4 in mm
+  const PAGE = { w: 210, h: 297 }, AREA = { x: 10, y: 36, w: 190, h: 247 };
+  const TAB_MM = 5.5, TAB_MIN_MM = 2.2;
+
+  // ---------- Topologie ----------
+  function topology(P) {
+    const F = P.faces.length;
+    // lokale 2D-Koordinaten je Fläche (von außen gesehen gegen den Uhrzeigersinn)
+    const local = P.faces.map(f => {
+      const c = f.centroid, u = nrm(sub(P.verts[f.idx[0]], c)), w = cross(f.n, u);
+      return f.idx.map(i => { const d = sub(P.verts[i], c); return [dot(d, u), dot(d, w)]; });
+    });
+    const emap = new Map(), edges = [];
+    P.faces.forEach((f, fi) => f.idx.forEach((a, k) => {
+      const b = f.idx[(k + 1) % f.idx.length], key = a < b ? a + '-' + b : b + '-' + a;
+      if (!emap.has(key)) { emap.set(key, edges.length); edges.push({ a: Math.min(a, b), b: Math.max(a, b), faces: [], pos: [], len: len(sub(P.verts[a], P.verts[b])) }); }
+      const e = edges[emap.get(key)]; e.faces.push(fi); e.pos.push(k);
+    }));
+    const adj = Array.from({ length: F }, () => []);
+    edges.forEach((e, ei) => { if (e.faces.length === 2) { adj[e.faces[0]].push(ei); adj[e.faces[1]].push(ei); } });
+    return { F, local, edges, adj };
+  }
+
+  // ---------- Spannbäume (Faltkanten) ----------
+  // Prim mit Priorität (größte zuerst)
+  function primTree(T, root, prio) {
+    const inT = new Array(T.F).fill(false), tree = [];
+    inT[root] = true;
+    let cand = T.adj[root].slice();
+    while (tree.length < T.F - 1) {
+      let best = -1, bp = -Infinity;
+      cand.forEach(ei => {
+        const e = T.edges[ei], o = inT[e.faces[0]] ? e.faces[1] : e.faces[0];
+        if (inT[o]) return;
+        const p = prio(ei, o);
+        if (p > bp) { bp = p; best = ei; }
+      });
+      if (best < 0) return null;
+      const e = T.edges[best], o = inT[e.faces[0]] ? e.faces[1] : e.faces[0];
+      inT[o] = true; tree.push(best); cand = cand.concat(T.adj[o]);
+    }
+    return { root, tree };
+  }
+  // „Steepest edge“-Abwicklung: Schnittkanten bilden einen Baum im Eckengraphen
+  function steepestTree(P, T, c) {
+    const nbr = new Map();
+    T.edges.forEach((e, ei) => {
+      [[e.a, e.b], [e.b, e.a]].forEach(([v, u]) => { if (!nbr.has(v)) nbr.set(v, []); nbr.get(v).push([u, ei]); });
+    });
+    let top = -1, tv = -Infinity;
+    nbr.forEach((_, v) => { const s = dot(P.verts[v], c); if (s > tv) { tv = s; top = v; } });
+    const cut = new Set();
+    nbr.forEach((list, v) => {
+      if (v === top) return;
+      let best = -1, bs = -Infinity;
+      list.forEach(([u, ei]) => { const d = sub(P.verts[u], P.verts[v]), s = dot(d, c) / len(d); if (s > bs) { bs = s; best = ei; } });
+      cut.add(best);
+    });
+    const tree = [];
+    T.edges.forEach((e, ei) => { if (e.faces.length === 2 && !cut.has(ei)) tree.push(ei); });
+    if (tree.length !== T.F - 1) return null;
+    // zusammenhängend?
+    const seen = new Array(T.F).fill(false), st = [0]; seen[0] = true; let cnt = 1;
+    const tadj = Array.from({ length: T.F }, () => []);
+    tree.forEach(ei => { const [f, g] = T.edges[ei].faces; tadj[f].push(ei); tadj[g].push(ei); });
+    while (st.length) { const f = st.pop(); tadj[f].forEach(ei => { const e = T.edges[ei], o = e.faces[0] === f ? e.faces[1] : e.faces[0]; if (!seen[o]) { seen[o] = true; cnt++; st.push(o); } }); }
+    if (cnt !== T.F) return null;
+    let root = 0, ba = -1; P.faces.forEach((f, i) => { if (f.area > ba) { ba = f.area; root = i; } });
+    return { root, tree };
+  }
+
+  // ---------- Abwicklung ----------
+  function unfold(P, T, cand) {
+    const pos = new Array(T.F).fill(null), tadj = Array.from({ length: T.F }, () => []);
+    cand.tree.forEach(ei => { const [f, g] = T.edges[ei].faces; tadj[f].push(ei); tadj[g].push(ei); });
+    pos[cand.root] = T.local[cand.root].map(p => p.slice());
+    const q = [cand.root];
+    while (q.length) {
+      const f = q.shift();
+      tadj[f].forEach(ei => {
+        const e = T.edges[ei], o = e.faces[0] === f ? e.faces[1] : e.faces[0];
+        if (pos[o]) return;
+        const fa = P.faces[f].idx, oa = P.faces[o].idx;
+        const pa = pos[f][fa.indexOf(e.a)], pb = pos[f][fa.indexOf(e.b)];
+        const la = T.local[o][oa.indexOf(e.a)], lb = T.local[o][oa.indexOf(e.b)];
+        const th = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]) - Math.atan2(lb[1] - la[1], lb[0] - la[0]);
+        const cs = Math.cos(th), sn = Math.sin(th);
+        pos[o] = T.local[o].map(p => { const x = p[0] - la[0], y = p[1] - la[1]; return [pa[0] + cs * x - sn * y, pa[1] + sn * x + cs * y]; });
+        q.push(o);
+      });
+    }
+    return pos;
+  }
+
+  // ---------- Überlappungstest (konvexe Polygone, SAT) ----------
+  function overlap(A, B, tol) {
+    for (const poly of [A, B]) {
+      for (let i = 0; i < poly.length; i++) {
+        const p = poly[i], r = poly[(i + 1) % poly.length];
+        let ax = -(r[1] - p[1]), ay = r[0] - p[0];
+        const l = Math.hypot(ax, ay); if (l < 1e-12) continue; ax /= l; ay /= l;
+        let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+        A.forEach(v => { const s = v[0] * ax + v[1] * ay; a0 = Math.min(a0, s); a1 = Math.max(a1, s); });
+        B.forEach(v => { const s = v[0] * ax + v[1] * ay; b0 = Math.min(b0, s); b1 = Math.max(b1, s); });
+        if (a1 <= b0 + tol || b1 <= a0 + tol) return false;
+      }
+    }
+    return true;
+  }
+  function selfOverlap(pos, tol) {
+    const bb = pos.map(poly => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; poly.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); return [x0, x1, y0, y1]; });
+    for (let i = 0; i < pos.length; i++) for (let j = i + 1; j < pos.length; j++) {
+      const a = bb[i], b = bb[j];
+      if (a[1] <= b[0] + tol || b[1] <= a[0] + tol || a[3] <= b[2] + tol || b[3] <= a[2] + tol) continue;
+      if (overlap(pos[i], pos[j], tol)) return true;
+    }
+    return false;
+  }
+
+  // ---------- beste Drehung / Maßstab auf A4 ----------
+  function fit(polys, extra, step) {
+    let best = null;
+    for (let deg = 0; deg < 180; deg += step || 1.5) {
+      const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      polys.forEach(poly => poly.forEach(([x, y]) => { const X = c * x - s * y, Y = s * x + c * y; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }));
+      const w = x1 - x0, h = y1 - y0, m = 2 * (extra || 0);
+      const sc = Math.min((AREA.w - m) / w, (AREA.h - m) / h);
+      if (!best || sc > best.sc + 1e-9) best = { sc, t, x0, y0, w, h };
+    }
+    return best;
+  }
+
+  // ---------- Hauptfunktion ----------
+  function make(X, opts = {}) {
+    const P = X.poly, T = topology(P);
+    const diam = Math.max(...P.faces.map(f => Math.max(...f.idx.map(i => len(P.verts[i])))));
+    const tol = 1e-7 * diam;
+    // Kandidaten sammeln
+    const cands = [];
+    for (let r = 0; r < T.F; r++) {
+      cands.push(primTree(T, r, ei => T.edges[ei].len));
+      cands.push(primTree(T, r, (ei, o) => -len(sub(P.faces[o].centroid, P.faces[r].centroid))));
+    }
+    let seed = 12345;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const dirs = [[0, 0, 1], [0, 0, -1], [1, 0, 0], [0, 1, 0], [1, 1, 1], [-1, 1, 1]];
+    for (let i = 0; i < 60; i++) { const z = 2 * rnd() - 1, ph = 2 * Math.PI * rnd(), r = Math.sqrt(1 - z * z); dirs.push([r * Math.cos(ph), r * Math.sin(ph), z]); }
+    dirs.forEach(d => cands.push(steepestTree(P, T, nrm(d))));
+    for (let k = 0; k < 120; k++) { const r = Math.floor(rnd() * T.F); const w = T.edges.map(() => rnd()); cands.push(primTree(T, r, ei => T.edges[ei].len * (0.5 + w[ei]))); }
+
+    const good = [];
+    cands.forEach(c => {
+      if (!c) return;
+      const pos = unfold(P, T, c);
+      if (pos.some(p => !p) || selfOverlap(pos, tol)) return;
+      good.push({ c, pos, f: fit(pos, 0, 9) });
+    });
+    if (!good.length) return { ok: false };
+    good.sort((a, b) => b.f.sc - a.f.sc);
+
+    // für die besten Kandidaten Laschen setzen und endgültig einpassen
+    let best = null;
+    good.slice(0, 8).forEach(g => {
+      g.f = fit(g.pos, 0);
+      const res = withTabs(P, T, g, tol);
+      if (!best || res.fit.sc > best.fit.sc) best = res;
+    });
+    return { ok: true, svg: render(X, P, T, best, opts), scale: best.fit.sc };
+  }
+
+  // Laschen: je Schnittkante eine (an einer der beiden Seiten), überlappungsfrei
+  function withTabs(P, T, g, tol) {
+    const treeSet = new Set(g.c.tree);
+    let scale = g.f.sc; // mm pro Modelleinheit (Schätzung)
+    let tabs, fitRes;
+    for (let iter = 0; iter < 3; iter++) {
+      const H = TAB_MM / scale, Hmin = TAB_MIN_MM / scale;
+      tabs = []; const placed = [];
+      let num = 0;
+      T.edges.forEach((e, ei) => {
+        if (e.faces.length !== 2 || treeSet.has(ei)) return;
+        if (e.len * scale < 2.5) { tabs.push({ tiny: true, ei }); return; }
+        num++;
+        const sides = e.faces.map((f, k) => {
+          const idx = P.faces[f].idx, ia = idx.indexOf(e.a), ib = idx.indexOf(e.b);
+          // Kante in Umlaufrichtung der Fläche (A→B, Fläche liegt links)
+          const fwd = (ia + 1) % idx.length === ib;
+          const A = g.pos[f][fwd ? ia : ib], B = g.pos[f][fwd ? ib : ia];
+          return { f, A, B };
+        });
+        // längere Seite zuerst nicht nötig – beide probieren, größere Lasche gewinnt
+        let chosen = null;
+        for (const h of [H, H * 0.7, H * 0.5, Hmin]) {
+          for (const s of sides) {
+            const quad = tabQuad(s.A, s.B, h);
+            if (!quad) continue;
+            if (g.pos.some(poly => overlap(poly, quad, tol))) continue;
+            if (placed.some(q => overlap(q, quad, tol))) continue;
+            chosen = { side: s, quad }; break;
+          }
+          if (chosen) break;
+        }
+        const other = chosen ? sides.find(s => s !== chosen.side) : sides[1];
+        if (chosen) placed.push(chosen.quad);
+        tabs.push({ num, quad: chosen ? chosen.quad : null, tabSide: chosen ? chosen.side : sides[0], other });
+      });
+      fitRes = fit(g.pos.concat(placed), 0);
+      if (Math.abs(fitRes.sc - scale) / scale < 0.02) { scale = fitRes.sc; break; }
+      scale = fitRes.sc;
+    }
+    return { g, tabs, fit: fitRes, treeSet };
+  }
+  function tabQuad(A, B, h) {
+    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy);
+    if (L < 1e-9) return null;
+    const ux = dx / L, uy = dy / L, ox = uy, oy = -ux; // rechts = außen
+    let k = h; if (2 * k > 0.8 * L) k = 0.4 * L;
+    return [A, B, [B[0] + ox * h - ux * k, B[1] + oy * h - uy * k], [A[0] + ox * h + ux * k, A[1] + oy * h + uy * k]];
+  }
+
+  // ---------- SVG ----------
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // Hermann-Mauguin: „-3“ → 3 mit Strich, m kursiv
+  function hmSVG(hm) {
+    let out = '';
+    for (let i = 0; i < hm.length; i++) {
+      const ch = hm[i];
+      if (ch === '-' && /\d/.test(hm[i + 1] || '')) { out += `<tspan text-decoration="overline">${hm[i + 1]}</tspan>`; i++; }
+      else if (ch === 'm') out += '<tspan font-style="italic">m</tspan>';
+      else out += esc(ch);
+    }
+    return out;
+  }
+  function schSVG(sch) {
+    const m = /^([A-Z])(?:<sub>(.*?)<\/sub>)?$/.exec(sch);
+    if (!m) return esc(sch.replace(/<[^>]+>/g, ''));
+    return `<tspan font-style="italic">${m[1]}</tspan>` + (m[2] ? `<tspan dy="0.3em" font-size="75%">${esc(m[2])}</tspan><tspan dy="-0.3em">\u200b</tspan>` : '');
+  }
+  function formulaSVG(f) {
+    return String(f || '').split(/(<sub>.*?<\/sub>)/).map(p => {
+      const m = /^<sub>(.*?)<\/sub>$/.exec(p);
+      return m ? `<tspan dy="0.28em" font-size="72%">${esc(m[1])}</tspan><tspan dy="-0.28em">\u200b</tspan>` : esc(p.replace(/<[^>]+>/g, ''));
+    }).join('');
+  }
+  // Monospace-Beschriftung mit eigenen Überstrichen (unabhängig vom SVG-Renderer)
+  const MONO = "IBM Plex Mono, Menlo, Consolas, Courier New, monospace";
+  function monoLabel(v) {
+    const sep = v.some(x => Math.abs(x) > 9);
+    const chars = [{ c: '(' }];
+    v.forEach((x, i) => { if (i && sep) chars.push({ c: ' ' }); String(Math.abs(x)).split('').forEach(d => chars.push({ c: d, bar: x < 0 })); });
+    chars.push({ c: ')' });
+    return { chars };
+  }
+  function hmLabel(hm) {
+    const chars = [];
+    for (let i = 0; i < hm.length; i++) {
+      if (hm[i] === '-' && /\d/.test(hm[i + 1] || '')) { chars.push({ c: hm[i + 1], bar: true }); i++; }
+      else chars.push({ c: hm[i], it: hm[i] === 'm' });
+    }
+    return { chars };
+  }
+  function monoSVG(lab, cx, y, fs, col) {
+    const w = 0.6 * fs, n = lab.chars.length, x0 = cx - n * w / 2;
+    let t = `<text x="${(x0).toFixed(2)}" y="${y.toFixed(2)}" font-family="${MONO}" font-size="${fs.toFixed(2)}" fill="${col}" textLength="${(n * w).toFixed(2)}" lengthAdjust="spacingAndGlyphs" xml:space="preserve">`;
+    t += lab.chars.map(ch => ch.it ? `<tspan font-style="italic">${esc(ch.c)}</tspan>` : esc(ch.c)).join('') + '</text>';
+    lab.chars.forEach((ch, k) => {
+      if (!ch.bar) return;
+      const xa = x0 + k * w + 0.12 * w, xb = x0 + (k + 1) * w - 0.12 * w, yb = y - 0.8 * fs;
+      t += `<line x1="${xa.toFixed(2)}" y1="${yb.toFixed(2)}" x2="${xb.toFixed(2)}" y2="${yb.toFixed(2)}" stroke="${col}" stroke-width="${(0.07 * fs).toFixed(3)}"/>`;
+    });
+    return t;
+  }
+  function idxSVG(v) {
+    const sep = v.some(x => Math.abs(x) > 9) ? ' ' : '';
+    return '(' + v.map(x => x < 0 ? `<tspan text-decoration="overline">${-x}</tspan>` : String(x)).join(sep) + ')';
+  }
+
+  function render(X, P, T, best, opts) {
+    const { g, tabs, fit: F } = best;
+    const sc = F.sc, c = Math.cos(F.t), s = Math.sin(F.t);
+    // SVG-y zeigt nach unten: y spiegeln, damit die Außenseite der Flächen seitenrichtig erscheint (wichtig bei chiralen Kristallen)
+    const ox = AREA.x + (AREA.w - F.w * sc) / 2 - F.x0 * sc, oy = AREA.y + (AREA.h - F.h * sc) / 2 + (F.y0 + F.h) * sc;
+    const tp = ([x, y]) => { const X2 = c * x - s * y, Y2 = s * x + c * y; return [ox + X2 * sc, oy - Y2 * sc]; };
+    const f2 = v => v.toFixed(2);
+    const pts = poly => poly.map(p => tp(p)).map(([x, y]) => f2(x) + ',' + f2(y)).join(' ');
+    const out = [];
+    const font = "IBM Plex Sans, Helvetica Neue, Helvetica, Arial, sans-serif";
+    out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297" font-family="${font}">`);
+    out.push(`<rect width="210" height="297" fill="#fff"/>`);
+    // Kopf
+    const t = opts.text || {};
+    out.push(`<text x="10" y="15" font-size="6" font-weight="600" fill="#1d2433">${esc(opts.mineral || '')}${opts.formula ? ` <tspan font-weight="400">· ${formulaSVG(opts.formula)}</tspan>` : ''}</text>`);
+    const hmLab = hmLabel(X.cls.hm), hmW = hmLab.chars.length * 0.6 * 4.3;
+    out.push(monoSVG(hmLab, 10 + hmW / 2, 22.5, 4.3, '#1d2433'));
+    out.push(`<text x="${f2(10 + hmW + 1.5)}" y="22.5" font-size="4" fill="#1d2433"><tspan fill="#666">(${schSVG(X.cls.sch)})</tspan> · ${esc(opts.className || '')}</text>`);
+    wrap(t.instr || '', 120).forEach((ln, i) => out.push(`<text x="10" y="${(28 + i * 3.6).toFixed(1)}" font-size="2.9" fill="#555">${esc(ln)}</text>`));
+    out.push(`<text x="200" y="15" font-size="2.8" fill="#888" text-anchor="end">${esc(t.legendCut || '')}</text>`);
+    out.push(`<line x1="160" y1="19" x2="170" y2="19" stroke="#1d2433" stroke-width="0.35"/><text x="172" y="20" font-size="2.8" fill="#555">${esc(t.cut || '')}</text>`);
+    out.push(`<line x1="160" y1="24" x2="170" y2="24" stroke="#1d2433" stroke-width="0.25" stroke-dasharray="1.6 1"/><text x="172" y="25" font-size="2.8" fill="#555">${esc(t.fold || '')}</text>`);
+    // Laschen
+    const tinyCut = tb => T.edges[tb.ei].faces.forEach(f => { const idx = P.faces[f].idx; seg(g.pos[f][idx.indexOf(T.edges[tb.ei].a)], g.pos[f][idx.indexOf(T.edges[tb.ei].b)], CUT); });
+    tabs.forEach(tb => {
+      if (!tb.quad) return;
+      out.push(`<polygon points="${pts(tb.quad)}" fill="#eceae4" stroke="none"/>`);
+    });
+    // Flächen
+    g.pos.forEach((poly, fi) => {
+      const f = P.faces[fi];
+      const fill = opts.colors ? opts.colors[f.form] || '#fff' : '#fff';
+      out.push(`<polygon points="${pts(poly)}" fill="${fill}" stroke="none"/>`);
+    });
+    // Faltlinien (Baumkanten + Laschenansätze), gestrichelt
+    const seg = (A, B, st) => { const a = tp(A), b = tp(B); out.push(`<line x1="${f2(a[0])}" y1="${f2(a[1])}" x2="${f2(b[0])}" y2="${f2(b[1])}" ${st}/>`); };
+    const FOLD = 'stroke="#1d2433" stroke-width="0.25" stroke-dasharray="1.6 1" stroke-linecap="butt"';
+    const CUT = 'stroke="#1d2433" stroke-width="0.35" stroke-linecap="round"';
+    best.treeSet.forEach(ei => {
+      const e = T.edges[ei], f = e.faces[0], idx = P.faces[f].idx;
+      seg(g.pos[f][idx.indexOf(e.a)], g.pos[f][idx.indexOf(e.b)], FOLD);
+    });
+    tabs.forEach(tb => {
+      if (tb.tiny) { tinyCut(tb); return; }
+      if (tb.quad) {
+        seg(tb.quad[0], tb.quad[1], FOLD);
+        seg(tb.quad[1], tb.quad[2], CUT); seg(tb.quad[2], tb.quad[3], CUT); seg(tb.quad[3], tb.quad[0], CUT);
+      } else seg(tb.tabSide.A, tb.tabSide.B, CUT);
+      seg(tb.other.A, tb.other.B, CUT);
+    });
+    // Nummern
+    const numFs = 2.4;
+    tabs.forEach(tb => {
+      if (tb.tiny) return;
+      if (tb.quad) {
+        const q = tb.quad.map(tp), cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
+        out.push(`<text x="${f2(cx)}" y="${f2(cy + numFs * 0.35)}" font-size="${numFs}" text-anchor="middle" fill="#555">${tb.num}</text>`);
+      }
+      // auf der Partnerkante innen an der Fläche
+      const a = tp(tb.other.A), b = tp(tb.other.B), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const ctr = tp(centroid2(g.pos[tb.other.f]));
+      let vx = ctr[0] - mx, vy = ctr[1] - my; const vl = Math.hypot(vx, vy) || 1; vx /= vl; vy /= vl;
+      const d = Math.min(2.2, vl * 0.45);
+      out.push(`<text x="${f2(mx + vx * d)}" y="${f2(my + vy * d + numFs * 0.35)}" font-size="${numFs}" text-anchor="middle" fill="#888">${tb.num}</text>`);
+    });
+    // Flächenindizes
+    if (opts.indices) g.pos.forEach((poly, fi) => {
+      const f = P.faces[fi], q = poly.map(tp), cc = centroid2(q);
+      let r = Infinity;
+      q.forEach((p, i) => { const n = q[(i + 1) % q.length], ex = n[0] - p[0], ey = n[1] - p[1], l = Math.hypot(ex, ey); if (l > 1e-9) r = Math.min(r, Math.abs((cc[0] - p[0]) * ey - (cc[1] - p[1]) * ex) / l); });
+      const v = X.hex ? opts.hexIdx(f.hkl) : f.hkl;
+      const lab = monoLabel(v);
+      const fs = Math.min(4.2, r * 0.75, (2 * r) / (lab.chars.length * 0.62));
+      if (fs < 1.3) return;
+      out.push(monoSVG(lab, cc[0], cc[1] + fs * 0.35, fs, '#1d2433'));
+    });
+    out.push(`<text x="105" y="290" font-size="2.6" fill="#999" text-anchor="middle">${esc(t.footer || '')}</text>`);
+    out.push('</svg>');
+    return out.join('\n');
+  }
+  function wrap(txt, n) {
+    const out = []; let cur = '';
+    txt.split(' ').forEach(w => { if ((cur + ' ' + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); });
+    if (cur) out.push(cur);
+    return out;
+  }
+  function centroid2(poly) {
+    let A = 0, cx = 0, cy = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length], cr = p[0] * q[1] - q[0] * p[1];
+      A += cr; cx += (p[0] + q[0]) * cr; cy += (p[1] + q[1]) * cr;
+    }
+    if (Math.abs(A) < 1e-12) return poly[0];
+    return [cx / (3 * A), cy / (3 * A)];
+  }
+
+  return { make };
+})();
+if (false) module.exports = NET;
+
 // ===== SVG-Vorschau (klinographische Projektion) =====
 const THUMB = (() => {
   // kristall-kartesisch (x,y,z) -> Anzeige (x rechts, y oben, z zum Betrachter): (y, z, x)
@@ -1803,6 +2242,54 @@ if (false) module.exports = THUMB;
   tgl('tSpin', 'spin');
   document.getElementById('opacity').oninput = e => { state.opacity = +e.target.value; [crystal.front, crystal.back].forEach(m => { m.material.opacity = state.opacity; }); crystal.mark.material.opacity = markOpacity(); };
 
+  // ---------- Papiermodell (Faltbogen) ----------
+  const netModal = document.getElementById('netModal'), netSheet = document.getElementById('netSheet');
+  const netCache = new Map();
+  let netSVG = '';
+  const lighten = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + 255 * k).toString(16).padStart(2, '0')).join('');
+  function renderNet() {
+    const e = state.entry, X = state.X;
+    const optIdx = document.getElementById('netIdx').checked, optCol = document.getElementById('netCol').checked;
+    const key = [e.slug, LANG, optIdx, optCol].join('|');
+    netSheet.textContent = t('netWait');
+    setTimeout(() => {
+      if (!netCache.has(key)) {
+        const r = NET.make(X, {
+          mineral: trMin(e.ex.name), formula: e.ex.formula, className: trClass(e.c),
+          indices: optIdx, hexIdx: CORE.toHexPlane, colors: optCol ? X.forms.map((f, i) => lighten(FORM_PAL[i % FORM_PAL.length], 0.45)) : null,
+          text: { instr: t('netInstr'), cut: t('netCut'), fold: t('netFold'), footer: t('title') + ' · crystalsymmetry.github.io/morphology · Frank Hoffmann, University of Hamburg' }
+        });
+        netCache.set(key, r.ok ? r.svg : '');
+      }
+      netSVG = netCache.get(key);
+      if (netSVG) netSheet.innerHTML = netSVG; else netSheet.textContent = t('netFail');
+      document.getElementById('netPrint').disabled = document.getElementById('netSvg').disabled = !netSVG;
+    }, 30);
+  }
+  const tNet = document.getElementById('tNet');
+  tNet.onclick = () => { if (quiz.on && !quiz.solved) return; netModal.hidden = false; renderNet(); };
+  document.getElementById('netIdx').onchange = renderNet;
+  document.getElementById('netCol').onchange = renderNet;
+  document.getElementById('netClose').onclick = () => { netModal.hidden = true; };
+  netModal.addEventListener('click', ev => { if (ev.target === netModal) netModal.hidden = true; });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !netModal.hidden) netModal.hidden = true; });
+  document.getElementById('netPrint').onclick = () => {
+    document.body.classList.add('printnet');
+    const done = () => { document.body.classList.remove('printnet'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    try { window.print(); } catch (err) { done(); }
+    setTimeout(done, 60000);
+  };
+  document.getElementById('netSvg').onclick = () => {
+    if (!netSVG) return;
+    const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + netSVG], { type: 'image/svg+xml' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'paper-model-' + state.entry.slug + '-' + trMin(state.entry.ex.name).toLowerCase().replace(/[^a-z0-9äöüéèàáíóúñç]+/gi, '-').replace(/^-|-$/g, '') + '.svg';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+
   // ---------- Info-Panels ----------
   function glyphSVG(f) {
     const c = f.kind === 'mirror' ? '#e8960c' : f.kind === 'inv' ? '#222' : ORDER_CSS[f.order];
@@ -1888,6 +2375,7 @@ if (false) module.exports = THUMB;
       ${c.id === '-6' || c.id === '-6m2' ? `<div class="ex" style="margin-top:10px">${t('eq6')}</div>` : ''}
       <div class="ex" style="margin-top:12px"><b>${trMin(ex.name)}</b>${ex.formula ? ' · ' + ex.formula : ''}<br>${noteHTML(trNote(e))}</div>`;
     const hide = quiz.on && !quiz.solved;
+    { const nb = document.getElementById('tNet'), nm = document.getElementById('netModal'); nb.disabled = hide; if (nm && !nm.hidden) { if (hide) nm.hidden = true; else setTimeout(() => renderNet(), 0); } }
     document.getElementById('bigS').innerHTML = hide ? '?' : hmHTML(c.hm);
     document.getElementById('bigN').innerHTML = hide ? '' : `${trClass(c)} · ${trMin(ex.name)}`;
   }
