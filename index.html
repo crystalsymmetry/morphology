@@ -2122,7 +2122,13 @@ if (false) module.exports = THUMB;
   cv.addEventListener('pointerup', endPtr);
   cv.addEventListener('pointercancel', endPtr);
   cv.addEventListener('pointerleave', hideTip);
-  cv.addEventListener('wheel', e => { e.preventDefault(); camDist = Math.min(14, Math.max(3.2, camDist * (1 + Math.sign(e.deltaY) * 0.08))); }, { passive: false });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    // stufenlos nach Scrollweg (Trackpad/Magic Mouse liefern viele kleine Ereignisse), je Ereignis begrenzt
+    const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    const f = Math.exp(Math.max(-0.06, Math.min(0.06, px * 0.0009)));
+    camDist = Math.min(14, Math.max(3.2, camDist * f));
+  }, { passive: false });
 
   // Hover / Klick
   const ray = new THREE.Raycaster(), tip = document.getElementById('tip');
