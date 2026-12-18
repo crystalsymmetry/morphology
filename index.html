@@ -165,7 +165,11 @@ footer{padding:0 24px 26px;color:var(--ink3);font-size:12px;max-width:1100px}
 /* Tracht bearbeiten */
 .tb.sm{padding:3px 9px;font-size:12px}
 .fbadge{font-size:11px;font-weight:500;color:#9a5b00;background:#fff1d6;border-radius:9px;padding:1px 7px;margin-left:4px;letter-spacing:0;text-transform:none}
-table.forms td.fsl{width:42%}
+table.forms.editing{table-layout:fixed;width:100%}
+table.forms.editing td:nth-child(1){width:18px}
+table.forms.editing td:nth-child(2){width:72px}
+table.forms.editing td:nth-child(4){width:84px;overflow:hidden;text-overflow:ellipsis}
+table.forms.editing td:nth-child(5){width:20px}
 table.forms input[type=range]{width:100%;margin:0;vertical-align:middle}
 table.forms .fdv{font-size:11px;color:var(--ink3,#777);font-variant-numeric:tabular-nums}
 table.forms .frm{border:none;background:none;color:var(--ink3,#999);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
@@ -2403,6 +2407,7 @@ if (false) module.exports = THUMB;
     const X = state.X, tb = document.getElementById('ftable');
     if (quiz.on && !quiz.solved) state.editForms = false;
     tb.innerHTML = X.forms.map((f, i) => fRow(f, i, X)).join('');
+    tb.classList.toggle('editing', !!state.editForms);
     document.getElementById('fBadge').hidden = !customForms.has(state.entry);
     document.getElementById('fedit').hidden = !state.editForms;
     const eb = document.getElementById('editForms');
