@@ -1132,12 +1132,12 @@ const CORE = (() => {
         let ok = true;
         for (const q of planes) if (dot(q.n, p) > q.d + EPS) { ok = false; break; }
         if (!ok) continue;
-        if (!verts.some(v => len(sub(v, p)) < 1e-6)) verts.push(p);
+        if (!verts.some(v => len(sub(v, p)) < 1e-4)) verts.push(p);
       }
     }
     const faces = [];
     planes.forEach((pl, pi) => {
-      const idx = verts.map((v, i) => i).filter(i => Math.abs(dot(pl.n, verts[i]) - pl.d) < 1e-6);
+      const idx = verts.map((v, i) => i).filter(i => Math.abs(dot(pl.n, verts[i]) - pl.d) < 1e-4);
       if (idx.length < 3) return;
       const c = sc(idx.reduce((s, i) => add(s, verts[i]), [0, 0, 0]), 1 / idx.length);
       const u = nrm(sub(verts[idx[0]], c)), w = cross(pl.n, u);
@@ -1877,7 +1877,7 @@ if (false) module.exports = THUMB;
 
   // ---------- Kristall aufbauen ----------
   function disposeGroup(g) {
-    g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
+    g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map && !(m.map.userData && m.map.userData.keep)) m.map.dispose(); m.dispose(); }); } });
     while (g.children.length) g.remove(g.children[0]);
   }
   function faceColor(X, f) {
@@ -1885,26 +1885,34 @@ if (false) module.exports = THUMB;
     const t = SYS_TINT[X.cls.system];
     return new THREE.Color(`rgb(${t.map(x => Math.round(255 - (255 - x) * 0.42)).join(',')})`);
   }
-  function indexSprite(v) {
+  const idxTexCache = new Map(); // Beschriftung → {tex, W, H}; Texturen werden wiederverwendet (kein Ruckeln beim Ziehen)
+  function indexTex(v) {
+    const key = v.join(',');
+    if (idxTexCache.has(key)) return idxTexCache.get(key);
     const parts = ['('].concat(v.map(x => ({ d: String(Math.abs(x)), bar: x < 0 })), [')']);
-    const cv = document.createElement('canvas'), g = cv.getContext('2d'), H = 160, F = '500 100px "IBM Plex Mono", Menlo, monospace';
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), H = 128, F = '500 80px "IBM Plex Mono", Menlo, monospace';
     g.font = F;
-    const gap = Math.max(...v.map(Math.abs)) > 9 ? 28 : 6;
+    const gap = Math.max(...v.map(Math.abs)) > 9 ? 22 : 3;
     const ws = parts.map(p => g.measureText(typeof p === 'string' ? p : p.d).width);
-    const W = Math.ceil(ws.reduce((a, b) => a + b, 0) + gap * (v.length - 1) + 44);
+    const W = Math.ceil(ws.reduce((a, b) => a + b, 0) + gap * (v.length - 1) + 24);
     cv.width = W; cv.height = H;
     g.font = F; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    let x = 22;
+    let x = 12;
     const draw = (txt, bar) => {
-      g.lineWidth = 18; g.strokeStyle = 'rgba(255,253,248,0.85)'; g.strokeText(txt, x, 94);
-      g.fillStyle = '#1d2433'; g.fillText(txt, x, 94);
+      g.lineWidth = 11; g.strokeStyle = 'rgba(255,253,248,0.8)'; g.strokeText(txt, x, 76);
+      g.fillStyle = '#1d2433'; g.fillText(txt, x, 76);
       const w = g.measureText(txt).width;
-      if (bar) { g.fillStyle = 'rgba(255,253,248,0.85)'; g.fillRect(x - 4, 22, w + 8, 20); g.fillStyle = '#1d2433'; g.fillRect(x + 4, 28, w - 8, 8); }
+      if (bar) { g.fillStyle = 'rgba(255,253,248,0.8)'; g.fillRect(x + 2, 21, w - 4, 15); g.fillStyle = '#1d2433'; g.fillRect(x + 7, 25, w - 14, 6); }
       x += w;
     };
     parts.forEach((p, i) => { if (typeof p === 'string') draw(p, false); else { draw(p.d, p.bar); if (i < v.length) x += gap; } });
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4; return tx; })(), depthTest: false, transparent: true }));
-    const h = 0.1; sp.scale.set(h * W / H, h, 1); sp.renderOrder = 11;
+    const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4; tex.userData = { keep: true };
+    const r = { tex, W, H }; idxTexCache.set(key, r); return r;
+  }
+  function indexSprite(v, size) {
+    const { tex, W, H } = indexTex(v);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    const h = size || 0.065; sp.scale.set(h * W / H, h, 1); sp.renderOrder = 11;
     return sp;
   }
   function buildCrystal() {
@@ -1950,7 +1958,7 @@ if (false) module.exports = THUMB;
     const totA = P.faces.reduce((a, f) => a + f.area, 0);
     const idxSprites = P.faces.map(f => {
       if (f.area / totA < 0.005) return null;
-      const sp = indexSprite(planeIdx(X, f.hkl));
+      const sp = indexSprite(planeIdx(X, f.hkl), Math.max(0.058, Math.min(0.078, 0.24 * Math.sqrt(f.area))));
       sp.position.copy(T(f.centroid)).add(T(f.n).multiplyScalar(0.02));
       sp.visible = false; idxG.add(sp); return sp;
     });
@@ -2446,7 +2454,7 @@ if (false) module.exports = THUMB;
     for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) { const c = CORE.cross(ns[i], ns[j]); if (CORE.len(c) > 1e-9) { const u = CORE.nrm(c); dirs.push(u, CORE.sc(u, -1)); } }
     return dirs.every(v => ns.some(n => CORE.dot(n, v) > 1e-7));
   }
-  function applyForms(forms, keepMsg) {
+  function applyForms(forms, keepMsg, light) {
     const e = state.entry;
     if (!bounded(e, forms)) { fMsg(t('fUnbounded')); return false; }
     const orig = e.ex.forms;
@@ -2454,7 +2462,7 @@ if (false) module.exports = THUMB;
     if (same) customForms.delete(e); else customForms.set(e, forms);
     state.X = same ? getX(e) : CORE.build(e.c, { ...e.ex, forms });
     state.marked = -1; state.opIdx = {}; opAnim = null; crystalG.matrix.identity(); ghostG.visible = false;
-    buildCrystal(); buildElements(); buildAxes();
+    buildCrystal(); if (!light) { buildElements(); buildAxes(); }
     stereoDirty = true;
     if (!keepMsg) fMsg('');
     return true;
@@ -2465,7 +2473,7 @@ if (false) module.exports = THUMB;
     if (distRaf) return;
     distRaf = requestAnimationFrame(() => {
       distRaf = 0; const [k, v] = distPending; const forms = curForms(); forms[k].d = v;
-      if (!applyForms(forms)) return;
+      if (!applyForms(forms, false, true)) return;
       // nur Zähler/Sichtbarkeit aktualisieren, damit der Regler beim Ziehen nicht neu aufgebaut wird
       const X = state.X;
       X.forms.forEach((f, j) => {
