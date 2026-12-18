@@ -1919,6 +1919,8 @@ if (false) module.exports = THUMB;
     const h = size || 0.065; sp.scale.set(h * W / H, h, 1); sp.renderOrder = 11;
     return sp;
   }
+  // hintere Kanten: so sichtbar, wie viel Licht die Vorderflächen durchlassen (bei voller Deckkraft unsichtbar)
+  const backEdgeOpacity = () => 0.22 * Math.max(0, Math.min(1, (1 - state.opacity) / 0.45));
   function buildCrystal() {
     disposeGroup(crystalG); disposeGroup(ghostG);
     const X = state.X, P = X.poly;
@@ -1951,7 +1953,7 @@ if (false) module.exports = THUMB;
       const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
       l.renderOrder = 5; l.frustumCulled = false; return l;
     };
-    const eF = mkLines(0x1d2433, 0.95), eB = mkLines(0x1d2433, 0.22);
+    const eF = mkLines(0x1d2433, 0.95), eB = mkLines(0x1d2433, backEdgeOpacity()); eB.visible = backEdgeOpacity() > 0.001;
     crystalG.add(eF, eB);
     // Markierung
     const markGeo = new THREE.BufferGeometry();
@@ -2298,7 +2300,7 @@ if (false) module.exports = THUMB;
   tgl('tLabels', 'labels', () => labelSprites.forEach(s => s.visible = state.labels));
   tgl('tIdx', 'showIdx');
   tgl('tSpin', 'spin');
-  document.getElementById('opacity').oninput = e => { state.opacity = +e.target.value; [crystal.front, crystal.back].forEach(m => { m.material.opacity = state.opacity; }); crystal.mark.material.opacity = markOpacity(); };
+  document.getElementById('opacity').oninput = e => { state.opacity = +e.target.value; [crystal.front, crystal.back].forEach(m => { m.material.opacity = state.opacity; }); crystal.mark.material.opacity = markOpacity(); crystal.eB.material.opacity = backEdgeOpacity(); crystal.eB.visible = backEdgeOpacity() > 0.001; };
 
   // ---------- Papiermodell (Faltbogen) ----------
   const netModal = document.getElementById('netModal'), netSheet = document.getElementById('netSheet');
