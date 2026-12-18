@@ -161,6 +161,24 @@ footer{padding:0 24px 26px;color:var(--ink3);font-size:12px;max-width:1100px}
 }
 @media (max-width:700px){.canvaswrap{height:min(60vh,110vw);min-height:300px;max-height:none}header{padding:16px 16px 4px}#gallery{padding:8px 10px 6px}#stage{padding:10px 10px 20px}}
 
+
+/* Tracht bearbeiten */
+.tb.sm{padding:3px 9px;font-size:12px}
+.fbadge{font-size:11px;font-weight:500;color:#9a5b00;background:#fff1d6;border-radius:9px;padding:1px 7px;margin-left:4px;letter-spacing:0;text-transform:none}
+table.forms td.fsl{width:42%}
+table.forms input[type=range]{width:100%;margin:0;vertical-align:middle}
+table.forms .fdv{font-size:11px;color:var(--ink3,#777);font-variant-numeric:tabular-nums}
+table.forms .frm{border:none;background:none;color:var(--ink3,#999);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
+table.forms .frm:hover{color:#c0392b}
+table.forms tr.vanished td{opacity:.5}
+.fadd{display:flex;gap:6px;align-items:center;margin-top:8px}
+.fadd input{width:96px;font:inherit;font-size:13px;padding:4px 7px;border:1px solid var(--line,#d8d4cc);border-radius:7px;background:#fff}
+.fadd .sp{flex:1}
+.fchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.fchips button{font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--line,#d8d4cc);background:#fff;cursor:pointer;font-family:inherit}
+.fchips button:hover{background:#f3efe6}
+.fmsg{font-size:12px;color:#c0392b;min-height:0;margin-top:5px}
+.fhint{font-size:12px;margin:6px 0 0}
 /* Papiermodell */
 .netmodal{position:fixed;inset:0;background:rgba(29,36,51,.45);z-index:200;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
 .netmodal[hidden]{display:none}
@@ -243,7 +261,16 @@ footer{padding:0 24px 26px;color:var(--ink3);font-size:12px;max-width:1100px}
       <svg id="stereo" viewBox="-1.18 -1.18 2.36 2.36"></svg>
       <div class="muted" id="stereoNote"></div>
     </div>
-    <div class="panel" id="pForms"><h4 data-i18n="formsTitle"></h4><table class="forms" id="ftable"></table></div>
+    <div class="panel" id="pForms">
+      <div class="phead"><h4><span data-i18n="formsTitle"></span> <span class="fbadge" id="fBadge" hidden data-i18n="fCustom"></span></h4><button class="tb sm" id="editForms" data-i18n="editForms"></button></div>
+      <table class="forms" id="ftable"></table>
+      <div id="fedit" hidden>
+        <div class="fadd"><input id="fAddIn" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="{hkl}"><button class="tb sm" id="fAddBtn" data-i18n="fAdd"></button><span class="sp"></span><button class="tb sm" id="fReset" data-i18n="fReset"></button></div>
+        <div class="fchips" id="fChips"></div>
+        <div class="fmsg" id="fMsg"></div>
+        <p class="muted fhint" data-i18n="fHint"></p>
+      </div>
+    </div>
   </aside>
 </section>
 <footer data-i18n="footer"></footer>
@@ -543,6 +570,24 @@ const I18N = (() => {
     forms: L('Formen färben', 'Colour by form', 'Colorer les formes', 'Colorear formas'),
     axes: L('Achsen a b c', 'Axes a b c', 'Axes a b c', 'Ejes a b c'),
     labelsEl: L('Elemente beschriften', 'Label elements', 'Étiqueter les éléments', 'Etiquetar elementos'),
+    editForms: L('Tracht bearbeiten', 'Edit habit', 'Modifier le faciès', 'Editar hábito'),
+    editDone: L('Fertig', 'Done', 'Terminé', 'Listo'),
+    fAdd: L('Hinzufügen', 'Add', 'Ajouter', 'Añadir'),
+    fReset: L('Original', 'Original', 'Original', 'Original'),
+    fDist: L('Zentralabstand', 'Central distance', 'Distance centrale', 'Distancia central'),
+    fHidden: L('nicht sichtbar', 'not visible', 'non visible', 'no visible'),
+    fRemove: L('Form entfernen', 'Remove form', 'Retirer la forme', 'Quitar forma'),
+    fCustom: L('eigene Tracht', 'custom habit', 'faciès personnalisé', 'hábito personalizado'),
+    fUnbounded: L('Diese Formen schließen keinen Körper ein – bitte zuerst eine weitere Form hinzufügen.', 'These forms do not enclose a solid – please add another form first.', 'Ces formes ne délimitent aucun solide – ajoutez d’abord une autre forme.', 'Estas formas no encierran un sólido: añade primero otra forma.'),
+    fBad: L('Bitte Miller-Indizes eingeben, z. B. 111, 210 oder 10-11.', 'Please enter Miller indices, e.g. 111, 210 or 10-11.', 'Veuillez saisir des indices de Miller, p. ex. 111, 210 ou 10-11.', 'Introduce índices de Miller, p. ej. 111, 210 o 10-11.'),
+    fBadHex: L('Bei vier Indizes muss i = −(h + k) gelten.', 'With four indices, i = −(h + k) must hold.', 'Avec quatre indices, il faut i = −(h + k).', 'Con cuatro índices debe cumplirse i = −(h + k).'),
+    fNoHex: L('Vier Indizes gibt es nur im trigonalen und hexagonalen System.', 'Four indices are only used in the trigonal and hexagonal systems.', 'Quatre indices ne s’utilisent que dans les systèmes trigonal et hexagonal.', 'Cuatro índices solo se usan en los sistemas trigonal y hexagonal.'),
+    fDup: L('Diese Form ist schon dabei.', 'This form is already included.', 'Cette forme est déjà présente.', 'Esta forma ya está incluida.'),
+    fMax: L('Höchstens fünf Formen.', 'At most five forms.', 'Cinq formes au maximum.', 'Como máximo cinco formas.'),
+    fHint: L('Der Kristall ist der Schnitt aller Halbräume (Wulff-Konstruktion): Je kleiner der Zentralabstand einer Form, desto größer werden ihre Flächen.',
+      'The crystal is the intersection of all half-spaces (Wulff construction): the smaller a form’s central distance, the larger its faces.',
+      'Le cristal est l’intersection de tous les demi-espaces (construction de Wulff) : plus la distance centrale d’une forme est petite, plus ses faces sont grandes.',
+      'El cristal es la intersección de todos los semiespacios (construcción de Wulff): cuanto menor es la distancia central de una forma, mayores son sus caras.'),
     paper: L('Papiermodell', 'Paper model', 'Modèle en papier', 'Modelo de papel'),
     paperTitle: L('Faltbogen zum Ausdrucken, Ausschneiden und Kleben', 'Printable net to cut out, fold and glue', 'Patron à imprimer, découper, plier et coller', 'Plantilla para imprimir, recortar, plegar y pegar'),
     netInstr: L('Entlang der durchgezogenen Linien ausschneiden, alle gestrichelten Linien nach hinten falten, jede Lasche unter die Kante mit derselben Nummer kleben.',
@@ -1719,6 +1764,7 @@ if (false) module.exports = THUMB;
   const ENTRIES = [];
   CLASSES.forEach(c => c.examples.forEach((ex, i) => ENTRIES.push({ c, ex, i, slug: c.id.replace(/-/g, 'bar').replace('/', '') + (i ? '-' + (i + 1) : '') })));
   const cache = new Map();
+  const customForms = new Map(); // Eintrag → eigene Formenliste
   const getX = e => { if (!cache.has(e)) cache.set(e, CORE.build(e.c, e.ex)); return cache.get(e); };
 
   // ---------- Galerie ----------
@@ -2074,7 +2120,7 @@ if (false) module.exports = THUMB;
   }
   function faceText(fi) {
     const X = state.X, f = X.poly.faces[fi], form = X.forms[f.form];
-    return `(${idxHTML(planeIdx(X, f.hkl))}) · ${trForm(form.name)} {${idxHTML(planeIdx(X, form.hkl))}}`;
+    return `(${idxHTML(planeIdx(X, f.hkl))}) · ${form.name ? trForm(form.name) + ' ' : ''}{${idxHTML(planeIdx(X, form.hkl))}}`;
   }
   function hover(e) {
     if (opAnim) return;
@@ -2250,7 +2296,7 @@ if (false) module.exports = THUMB;
   function renderNet() {
     const e = state.entry, X = state.X;
     const optIdx = document.getElementById('netIdx').checked, optCol = document.getElementById('netCol').checked;
-    const key = [e.slug, LANG, optIdx, optCol].join('|');
+    const key = [e.slug, LANG, optIdx, optCol, JSON.stringify(X.forms.map(f => [f.hkl, f.d]))].join('|');
     netSheet.textContent = t('netWait');
     setTimeout(() => {
       if (!netCache.has(key)) {
@@ -2334,15 +2380,37 @@ if (false) module.exports = THUMB;
       el.appendChild(row);
     });
   }
+  function fRow(f, i, X) {
+    const vis = f.faces.length, sw = state.showForms || state.editForms ? `<span class="sw" style="background:${FORM_PAL[i % FORM_PAL.length]}"></span>` : '';
+    const cnt = vis ? `${f.mult} ${t(f.mult === 1 ? 'face1' : 'faceN')}` : t('fHidden');
+    if (!state.editForms)
+      return `<tr><td>${sw}</td><td class="mono">{${idxHTML(planeIdx(X, f.hkl))}}</td><td>${f.name ? trForm(f.name) : '–'}</td><td class="muted" style="text-align:right;white-space:nowrap">${cnt}</td></tr>`;
+    const d = f.d;
+    return `<tr class="${vis ? '' : 'vanished'}"><td>${sw}</td><td class="mono">{${idxHTML(planeIdx(X, f.hkl))}}</td>
+      <td class="fsl"><input type="range" min="0.2" max="3" step="0.005" value="${d}" data-fi="${i}" aria-label="${t('fDist')} {${planeIdx(X, f.hkl).join(' ')}}" title="${t('fDist')}"></td>
+      <td class="fdv" style="text-align:right;white-space:nowrap"><span data-cnt="${i}">${cnt}</span></td>
+      <td>${X.forms.length > 1 ? `<button class="frm" data-rm="${i}" title="${t('fRemove')}" aria-label="${t('fRemove')}">×</button>` : ''}</td></tr>`;
+  }
   function renderForms() {
     const X = state.X, tb = document.getElementById('ftable');
-    tb.innerHTML = X.forms.map((f, i) => `<tr><td>${state.showForms ? `<span class="sw" style="background:${FORM_PAL[i % FORM_PAL.length]}"></span>` : ''}</td>
-      <td class="mono">{${idxHTML(planeIdx(X, f.hkl))}}</td><td>${trForm(f.name)}</td><td class="muted" style="text-align:right;white-space:nowrap">${f.mult} ${t(f.mult === 1 ? 'face1' : 'faceN')}</td></tr>`).join('');
+    if (quiz.on && !quiz.solved) state.editForms = false;
+    tb.innerHTML = X.forms.map((f, i) => fRow(f, i, X)).join('');
+    document.getElementById('fBadge').hidden = !customForms.has(state.entry);
+    document.getElementById('fedit').hidden = !state.editForms;
+    const eb = document.getElementById('editForms');
+    eb.textContent = t(state.editForms ? 'editDone' : 'editForms'); eb.classList.toggle('on', !!state.editForms);
+    eb.disabled = quiz.on && !quiz.solved;
+    if (state.editForms) {
+      tb.querySelectorAll('input[type=range]').forEach(r => { r.oninput = () => setFormDist(+r.dataset.fi, +r.value); });
+      tb.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => removeForm(+b.dataset.rm); });
+      renderChips();
+    }
     const tip = document.getElementById('ftip');
     tb.querySelectorAll('tr').forEach((tr, i) => {
       const f = X.forms[i];
       tr.onmouseenter = () => {
-        tip.innerHTML = `<b>${trForm(f.name)}</b> <span class="mono">{${idxHTML(planeIdx(X, f.hkl))}}</span><div style="margin-top:4px">${noteHTML(I18N.formDef(f.name, LANG))}</div>` +
+        if (state.editForms) { highlightForm(i); return; }
+        tip.innerHTML = `<b>${f.name ? trForm(f.name) : '{' + idxHTML(planeIdx(X, f.hkl)) + '}'}</b> <span class="mono">{${idxHTML(planeIdx(X, f.hkl))}}</span>${f.name ? `<div style="margin-top:4px">${noteHTML(I18N.formDef(f.name, LANG))}</div>` : ''}` +
           `<div class="k">${f.mult} ${t(f.mult === 1 ? 'face1' : 'faceN')}</div>`;
         tip.style.display = 'block';
         const r = tr.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
@@ -2352,9 +2420,120 @@ if (false) module.exports = THUMB;
         tip.style.left = x + 'px'; tip.style.top = y + 'px';
         highlightForm(i);
       };
-      tr.onmouseleave = () => { tip.style.display = 'none'; highlightForm(state.marked >= 0 ? X.poly.faces[state.marked].form : -1); };
+      tr.onmouseleave = () => { tip.style.display = 'none'; highlightForm(state.marked >= 0 ? state.X.poly.faces[state.marked].form : -1); };
     });
   }
+
+  // ---------- Tracht bearbeiten (Formen kombinieren, Wulff-Konstruktion) ----------
+  const fMsg = m => { document.getElementById('fMsg').textContent = m || ''; };
+  const curForms = () => state.X.forms.map(f => ({ hkl: f.hkl.slice(), d: f.d, name: f.name }));
+  const orbitOf = (c, hkl) => {
+    const Gi = CORE.genGroup(c.gens).map(CORE.inv), out = [];
+    Gi.forEach(W => { const h = CORE.vm(hkl, W).map(x => Math.round(x) || 0); if (!out.some(o => o.join() === h.join())) out.push(h); });
+    return out;
+  };
+  const sameForm = (c, a, b) => orbitOf(c, a).some(h => h.join() === b.join());
+  // bekannte Formnamen derselben Klasse wiederverwenden
+  function knownName(c, hkl) {
+    for (const ex of c.examples) for (const f of ex.forms) if (sameForm(c, f.hkl, hkl)) return f.name;
+    return '';
+  }
+  // Begrenzt der Formensatz einen Körper? (jede Richtung muss von einer Flächennormalen „gesehen“ werden)
+  function bounded(e, forms) {
+    const M = CORE.latticeM(e.ex.lat), B = CORE.tr(CORE.inv(M)), ns = [];
+    forms.forEach(f => orbitOf(e.c, f.hkl).forEach(h => ns.push(CORE.nrm(CORE.mv(B, h)))));
+    const dirs = ns.map(n => CORE.sc(n, -1));
+    for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) { const c = CORE.cross(ns[i], ns[j]); if (CORE.len(c) > 1e-9) { const u = CORE.nrm(c); dirs.push(u, CORE.sc(u, -1)); } }
+    return dirs.every(v => ns.some(n => CORE.dot(n, v) > 1e-7));
+  }
+  function applyForms(forms, keepMsg) {
+    const e = state.entry;
+    if (!bounded(e, forms)) { fMsg(t('fUnbounded')); return false; }
+    const orig = e.ex.forms;
+    const same = forms.length === orig.length && forms.every((f, i) => f.hkl.join() === orig[i].hkl.join() && Math.abs(f.d - orig[i].d) < 1e-9);
+    if (same) customForms.delete(e); else customForms.set(e, forms);
+    state.X = same ? getX(e) : CORE.build(e.c, { ...e.ex, forms });
+    state.marked = -1; state.opIdx = {}; opAnim = null; crystalG.matrix.identity(); ghostG.visible = false;
+    buildCrystal(); buildElements(); buildAxes();
+    stereoDirty = true;
+    if (!keepMsg) fMsg('');
+    return true;
+  }
+  let distRaf = 0, distPending = null;
+  function setFormDist(i, d) {
+    distPending = [i, d];
+    if (distRaf) return;
+    distRaf = requestAnimationFrame(() => {
+      distRaf = 0; const [k, v] = distPending; const forms = curForms(); forms[k].d = v;
+      if (!applyForms(forms)) return;
+      // nur Zähler/Sichtbarkeit aktualisieren, damit der Regler beim Ziehen nicht neu aufgebaut wird
+      const X = state.X;
+      X.forms.forEach((f, j) => {
+        const el = document.querySelector(`[data-cnt="${j}"]`); if (!el) return;
+        el.textContent = f.faces.length ? `${f.mult} ${t(f.mult === 1 ? 'face1' : 'faceN')}` : t('fHidden');
+        el.closest('tr').classList.toggle('vanished', !f.faces.length);
+      });
+      document.getElementById('fBadge').hidden = !customForms.has(state.entry);
+    });
+  }
+  function removeForm(i) {
+    const forms = curForms(); forms.splice(i, 1);
+    if (applyForms(forms)) renderForms();
+  }
+  // Eingabe wie 111, 1 1 1, {210}, 10-11, (1 0 -1 1), 1,0,-1,1
+  function parseHKL(str, hex) {
+    let s = str.replace(/[{}()\[\]]/g, ' ').replace(/[−–]/g, '-').trim();
+    if (!s) return { err: 'fBad' };
+    const toks = /[\s,;]/.test(s) ? s.split(/[\s,;]+/).filter(Boolean) : (s.match(/-?\d/g) || []);
+    if (toks.some(x => !/^-?\d+$/.test(x))) return { err: 'fBad' };
+    const v = toks.map(Number);
+    if (v.length === 4) {
+      if (!hex) return { err: 'fNoHex' };
+      if (v[2] !== -(v[0] + v[1])) return { err: 'fBadHex' };
+      return { hkl: [v[0], v[1], v[3]] };
+    }
+    if (v.length !== 3 || v.every(x => x === 0)) return { err: 'fBad' };
+    return { hkl: v };
+  }
+  function addForm(hkl) {
+    const e = state.entry, forms = curForms();
+    if (forms.length >= 5) { fMsg(t('fMax')); return; }
+    if (forms.some(f => sameForm(e.c, f.hkl, hkl))) { fMsg(t('fDup')); return; }
+    // Startabstand: die neue Form stumpft die Ecken ein Stück weit ab
+    const X = state.X, M = CORE.latticeM(e.ex.lat), B = CORE.tr(CORE.inv(M));
+    const s = X.forms[0].d / X.planes.find(p => p.form === 0).d; // Datenmaßstab
+    const n = CORE.nrm(CORE.mv(B, hkl));
+    const sup = Math.max(...X.poly.verts.map(v => CORE.dot(n, v)));
+    const d = Math.round(Math.min(3, Math.max(0.2, 0.9 * sup * s)) * 200) / 200;
+    forms.push({ hkl, d, name: knownName(e.c, hkl) });
+    if (applyForms(forms)) { renderForms(); document.getElementById('fAddIn').value = ''; }
+  }
+  const CHIPS = {
+    kubisch: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [2, 1, 0], [2, 1, 1], [2, 2, 1], [3, 2, 1]],
+    tetragonal: [[0, 0, 1], [1, 0, 0], [1, 1, 0], [1, 0, 1], [1, 1, 1], [1, 1, 2], [2, 1, 0]],
+    hexagonal: [[0, 0, 1], [1, 0, 0], [1, 1, 0], [1, 0, 1], [1, 1, 1], [1, 0, 2], [2, 1, 1]],
+    trigonal: [[0, 0, 1], [1, 0, 0], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1], [1, 0, 2], [2, 1, 1]],
+    low: [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1]]
+  };
+  function renderChips() {
+    const e = state.entry, X = state.X, list = CHIPS[e.c.system] || CHIPS.low;
+    const el = document.getElementById('fChips');
+    const free = list.filter(h => !X.forms.some(f => sameForm(e.c, f.hkl, h)));
+    el.innerHTML = free.map((h, i) => `<button data-ch="${i}" class="mono">{${idxHTML(planeIdx(X, h))}}</button>`).join('');
+    el.querySelectorAll('button').forEach(b => { b.onclick = () => addForm(free[+b.dataset.ch]); });
+  }
+  document.getElementById('editForms').onclick = () => {
+    if (quiz.on && !quiz.solved) return;
+    state.editForms = !state.editForms; fMsg(''); renderForms();
+    if (state.editForms && !state.showForms) document.getElementById('tForms').click();
+  };
+  document.getElementById('fAddBtn').onclick = () => {
+    const r = parseHKL(document.getElementById('fAddIn').value, state.X.hex);
+    if (r.err) { fMsg(t(r.err)); return; } addForm(r.hkl);
+  };
+  document.getElementById('fAddIn').addEventListener('keydown', ev => { if (ev.key === 'Enter') document.getElementById('fAddBtn').click(); });
+  document.getElementById('fReset').onclick = () => { const e = state.entry; customForms.delete(e); applyForms(e.ex.forms.map(f => ({ ...f, hkl: f.hkl.slice() }))); renderForms(); };
+
   function renderClass() {
     const X = state.X, c = X.cls, ex = X.ex, e = state.entry;
     const centro = X.sym.inversion, chiral = X.Rc.every(R => CORE.det(R) > 0);
@@ -2563,7 +2742,7 @@ if (false) module.exports = THUMB;
   // ---------- Auswahl ----------
   function select(e, userAction) {
     const prevKinds = state.X ? new Set(state.X.sym.fams.filter((f, i) => state.famVis[i]).map(f => f.kind)) : new Set(['rot', 'rotoinv', 'mirror', 'inv']);
-    state.entry = e; state.X = getX(e); state.marked = -1; state.opIdx = {};
+    state.entry = e; state.X = customForms.has(e) && !quiz.on ? CORE.build(e.c, { ...e.ex, forms: customForms.get(e) }) : getX(e); state.marked = -1; state.opIdx = {};
     opAnim = null; crystalG.matrix.identity(); ghostG.visible = false;
     // Sichtbarkeit nach Typ übernehmen
     state.famVis = state.X.sym.fams.map(f => quiz.on && !quiz.solved ? false : prevKinds.has(f.kind));
